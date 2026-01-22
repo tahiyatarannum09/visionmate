@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OrbitShare Viewer</title>
+    <script src="{{ url_for('static', filename='socket.io.min.js') }}"></script>
+    <style>
+        body {
+            margin: 0;
+            background: #222;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            color: white;
+            font-family: sans-serif;
+        }
+
+        #view-container {
+            position: relative;
+            border: 2px solid #555;
+            background: black;
+            width: 800px;
+            height: 600px;
+        }
+
+        #streamVideo {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        #drawCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            text-align: center;
+            width: 100%;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 20px;
+            background: red;
+            color: white;
+            border: 2px solid white;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
+        }
+    </style>
+</head>
+
+<body>
+    <h2>OrbitShare Viewer - Session {{ session_id }}</h2>
+    <div id="view-container">
+        <video id="streamVideo" autoplay playsinline muted></video>
+        <canvas id="drawCanvas"></canvas>
+        <div id="statusOverlay"
+            style="position: absolute; top: 10px; left: 10px; color: yellow; background: rgba(0,0,0,0.5); padding: 5px;">
+            Waiting for connection...</div>
+    </div>
+    <div class="controls">
+        <p style="color: white; margin-bottom: 10px;">Click on video to draw</p>
+        <button id="recordBtn" onclick="toggleRecording()">Start Recording</button>
+    </div>
+
+    <script>
+        const socket = io();
+        const sessionId = "{{ session_id }}";
+        const video = document.getElementById('streamVideo');
+        const canvas = document.getElementById('drawCanvas');
+        const statusDiv = document.getElementById('statusOverlay');
+        const recordBtn = document.getElementById('recordBtn');
+        const ctx = canvas.getContext('2d');
+
+        const peers = {}; // sid -> RTCPeerConnection
+        let mediaRecorder;
+        let recordedChunks = [];
+        let isRecording = false;
+
+        // WebRTC Config (Empty for LAN-only P2P)
+        const rtcConfig = {
+            iceServers: []
+        };
+
+        function toggleRecording() {
+            if (!isRecording) {
+                startRecording();
+            } else {
+                stopRecording();
+            }
+        }
+
+        function startRecording() {
+            const stream = video.srcObject;
+            if (!stream || !stream.active) {
+                alert("Please wait for the video to appear before recording.\n\nCheck: Is the Camera Source (Laptop A) running?");
+                return;
+            }
+
+            recordedChunks = [];
+            // Try different mime types
+            const options = { mimeType: 'video/webm;codecs=vp9' };
+            if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                options.mimeType = 'video/webm;codecs=vp8';
+                if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                    options.mimeType = 'video/webm';
+                }
+            }
+
+            try {
+                mediaRecorder = new MediaRecorder(stream, options);
+            } catch (e) {
+                alert("MediaRecorder not supported: " + e);
+                return;
+            }
+
+            mediaRecorder.ondataavailable = (event) => {
+                if (event.data.size > 0) {
+                    recordedChunks.push(event.data);
+                }
+            };
+
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = 'orbitshare_recording_' + new Date().getTime() + '.webm';
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                alert("Video Saved to Downloads!");
+            };
+
+            mediaRecorder.start();
+            isRecording = true;
+            recordBtn.innerText = "Stop Recording";
+            recordBtn.style.background = "darkred";
+        }
+
+        function stopRecording() {
+            mediaRecorder.stop();
+            isRecording = false;
+            recordBtn.innerText = "Start Recording";
+            recordBtn.style.background = "red";
+        }
+
+        // Setup Canvas
+        canvas.width = 800;
+        canvas.height = 600;
+
+        socket.emit('join', { room: sessionId, role: 'viewer' });
+
+        // Handle WebRTC Signaling (Receiver Side)
+        socket.on('signal', async (data) => {
+            const sender = data.sender;
+            const type = data.type;
+            const payload = data.payload;
+
+            if (type === 'offer') {
+                statusDiv.innerText = "Received Offer from Mobile...";
+                const pc = new RTCPeerConnection(rtcConfig);
+                peers[sender] = pc;
+
+                // Handle Stream
+                pc.ontrack = (event) => {
+                    statusDiv.innerText = "Stream Received! Playing...";
+                    console.log("Received Track");
+                    if (video.srcObject !== event.streams[0]) {
+                        video.srcObject = event.streams[0];
+                    }
+                };
+
+                pc.oniceconnectionstatechange = () => {
+                    statusDiv.innerText = "Connection State: " + pc.iceConnectionState;
+                };
+
+                // Handle ICE
+                pc.onicecandidate = (event) => {
+                    if (event.candidate) {
+                        socket.emit('signal', {
+                            target: sender,
+                            type: 'candidate',
+                            payload: event.candidate
+                        });
+                    }
+                };
+
+                await pc.setRemoteDescription(new RTCSessionDescription(payload));
+                const answer = await pc.createAnswer();
+                await pc.setLocalDescription(answer);
+
+                socket.emit('signal', {
+                    target: sender,
+                    type: 'answer',
+                    payload: answer
+                });
+            }
+            else if (type === 'candidate') {
+                const pc = peers[sender];
+                if (pc) {
+                    await pc.addIceCandidate(new RTCIceCandidate(payload));
+                }
+            }
+        });
+
+        // Handle User Left
+        socket.on('user_left', (data) => {
+            if (peers[data.sid]) {
+                peers[data.sid].close();
+                delete peers[data.sid];
+            }
+        });
+
+        // Handle Drawing locally and sending to server
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) / rect.width;
+            const y = (e.clientY - rect.top) / rect.height;
+
+            drawDot(x, y, 'yellow');
+            socket.emit('annotation_event', { room: sessionId, x, y, color: 'yellow' });
+        });
+
+        socket.on('sync_annotation', (data) => {
+            drawDot(data.x, data.y, 'red');
+        });
+
+        function drawDot(x, y, color) {
+            const drawX = x * canvas.width;
+            const drawY = y * canvas.height;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(drawX, drawY, 5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    </script>
+</body>
+
+</html>

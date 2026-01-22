@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VisionMate Mobile</title>
+    <style>
+        body {
+            background: #000;
+            color: white;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            color: #00d4ff;
+            font-size: 2.5em;
+            margin-bottom: 5px;
+        }
+
+        p {
+            color: #888;
+            margin-bottom: 20px;
+            /* Reduced for discovery */
+        }
+
+        /* NEW Discovery Section */
+        .discovery-container {
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 30px;
+            background: #111;
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid #333;
+        }
+
+        .discovery-header {
+            font-size: 0.8em;
+            color: #555;
+            margin-bottom: 10px;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        .device-item {
+            background: #222;
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+
+        .device-item.selected {
+            border-color: #00d4ff;
+            background: #1a1a1a;
+        }
+
+        .device-icon {
+            font-size: 1.2em;
+        }
+
+        .device-name {
+            flex: 1;
+            font-weight: bold;
+        }
+
+        .device-status {
+            color: #00ff88;
+            font-size: 0.8em;
+        }
+
+        .input-group {
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #ccc;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            background: #222;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 10px;
+            box-sizing: border-box;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        input:focus {
+            border-color: #00d4ff;
+            outline: none;
+        }
+
+        button {
+            width: 100%;
+            max-width: 400px;
+            padding: 18px;
+            font-size: 1.2em;
+            font-weight: bold;
+            background: #00d4ff;
+            color: black;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        button:active {
+            background: #00b7db;
+            transform: scale(0.98);
+        }
+
+        .badges {
+            margin-top: 40px;
+            display: flex;
+            gap: 10px;
+            font-size: 0.8em;
+            color: #00ff88;
+        }
+
+        .badge {
+            border: 1px solid #00ff88;
+            padding: 5px 10px;
+            border-radius: 15px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>VisionMate</h1>
+    <p>Connect to Smart Spectacles</p>
+
+    <!-- Nearby Devices UI inside your original style -->
+    <div class="discovery-container">
+        <div class="discovery-header">NEARBY DEVICES</div>
+        <div id="deviceList">
+            <div style="text-align: center; color: #444; padding: 10px; font-size: 0.9em;">Searching...</div>
+        </div>
+    </div>
+
+    <div class="input-group">
+        <label id="inputLabel">ENTER 6-DIGIT CODE</label>
+        <input type="number" id="code" placeholder="000000" maxlength="6">
+    </div>
+
+    <button onclick="connect()">CONNECT SECURELY</button>
+
+    <div class="badges">
+        <span class="badge">🔒 E2E Encrypted</span>
+        <span class="badge">👁️ Privacy First</span>
+    </div>
+
+    <script>
+        async function checkDiscovery() {
+            try {
+                const response = await fetch('/discovery');
+                const data = await response.json();
+                if (data.type === 'visionmate_host') {
+                    document.getElementById('deviceList').innerHTML = `
+                        <div class="device-item selected" onclick="selectDevice('${data.name}')">
+                            <span class="device-icon">👓</span>
+                            <span class="device-name">${data.name}</span>
+                            <span class="device-status">Ready</span>
+                        </div>
+                    `;
+                }
+            } catch (e) { }
+        }
+
+        function selectDevice(name) {
+            document.getElementById('inputLabel').innerText = "CONNECTING TO: " + name;
+            document.getElementById('code').focus();
+        }
+
+        function connect() {
+            const code = document.getElementById('code').value;
+            if (code.length === 6) {
+                window.location.href = `/viewer?code=${code}`;
+            } else {
+                alert("Please enter a valid 6-digit code");
+            }
+        }
+
+        // Search immediately
+        checkDiscovery();
+        setInterval(checkDiscovery, 3000);
+    </script>
+</body>
+
+</html>

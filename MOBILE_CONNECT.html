@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>VisionMate Mobile Connect</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0a0a, #1a1a2e);
+            color: #0ff;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            text-align: center;
+            background: rgba(0, 50, 50, 0.3);
+            padding: 40px;
+            border-radius: 20px;
+            border: 2px solid #0ff;
+            max-width: 600px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #0ff;
+        }
+
+        .status {
+            background: rgba(0, 255, 0, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 2px solid #0f0;
+        }
+
+        .status h2 {
+            color: #0f0;
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+
+        .ip {
+            font-size: 2em;
+            color: #0f0;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            font-family: monospace;
+            letter-spacing: 2px;
+        }
+
+        .code {
+            font-size: 3em;
+            color: #ff0;
+            background: rgba(255, 255, 0, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-family: monospace;
+            letter-spacing: 10px;
+            border: 2px solid #ff0;
+        }
+
+        .qr-placeholder {
+            width: 300px;
+            height: 300px;
+            margin: 20px auto;
+            background: white;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            color: #333;
+            border: 3px solid #0ff;
+        }
+
+        .url-box {
+            background: #222;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            word-break: break-all;
+            font-family: monospace;
+            color: #0f0;
+            border: 1px solid #0f0;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #0ff, #0af);
+            color: #000;
+            padding: 20px 40px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.3em;
+            cursor: pointer;
+            margin: 10px;
+            text-decoration: none;
+            display: inline-block;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 255, 255, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 255, 255, 0.5);
+        }
+
+        .btn-copy {
+            background: linear-gradient(135deg, #0f0, #0a0);
+        }
+
+        .instructions {
+            text-align: left;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 4px solid #0ff;
+        }
+
+        .instructions h3 {
+            color: #0ff;
+            margin-bottom: 10px;
+        }
+
+        .instructions ol {
+            margin-left: 20px;
+            line-height: 1.8;
+        }
+
+        .instructions li {
+            margin: 10px 0;
+        }
+
+        .warning {
+            background: rgba(255, 100, 0, 0.1);
+            border: 2px solid #ff6600;
+            color: #ff6600;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .success {
+            background: rgba(0, 255, 0, 0.1);
+            border: 2px solid #0f0;
+            color: #0f0;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        #copyMessage {
+            display: none;
+            color: #0f0;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🦯 VisionMate Mobile Connect</h1>
+
+        <div class="status">
+            <h2>✅ Server Running</h2>
+            <div class="ip" id="serverIP">10.218.158.197:5002</div>
+        </div>
+
+        <div class="success">
+            <strong>📱 MOBILE INSTRUCTIONS:</strong><br>
+            Connect your phone to the SAME WiFi network, then open:
+        </div>
+
+        <div class="url-box" id="mobileURL">
+            http://10.218.158.197:5002
+        </div>
+
+        <button class="btn btn-copy" onclick="copyURL()">📋 Copy URL</button>
+        <div id="copyMessage">✅ Copied to clipboard!</div>
+
+        <div class="status">
+            <h2>🔑 Pairing Code</h2>
+            <div class="code">123456</div>
+        </div>
+
+        <a href="http://10.218.158.197:5002" class="btn" target="_blank">
+            🚀 Open in Browser
+        </a>
+
+        <div class="instructions">
+            <h3>📋 Step-by-Step Guide:</h3>
+            <ol>
+                <li><strong>Connect to WiFi:</strong> Make sure your mobile phone is on the same WiFi network as this
+                    laptop</li>
+                <li><strong>Copy URL:</strong> Click the "Copy URL" button above</li>
+                <li><strong>Open Browser:</strong> Open Chrome/Safari on your phone</li>
+                <li><strong>Paste URL:</strong> Paste the copied URL in the address bar</li>
+                <li><strong>Enter Code:</strong> Use pairing code <strong>123456</strong> if prompted</li>
+                <li><strong>View Camera:</strong> You should see the live camera feed!</li>
+            </ol>
+        </div>
+
+        <div class="warning">
+            <strong>⚠️ Troubleshooting:</strong><br>
+            • Make sure both devices are on the SAME WiFi<br>
+            • Check Windows Firewall (run ALLOW_FIREWALL.bat as admin)<br>
+            • Try disabling antivirus temporarily<br>
+            • Restart the server if needed
+        </div>
+
+        <div class="instructions">
+            <h3>🔧 Alternative URLs to Try:</h3>
+            <div class="url-box">http://10.218.158.197:5002/viewer?code=999999</div>
+            <small style="opacity: 0.7;">Direct camera access (bypasses home page)</small>
+        </div>
+
+        <div class="success">
+            <strong>🎯 Quick Test:</strong><br>
+            Click "Open in Browser" above to test on this laptop first!
+        </div>
+    </div>
+
+    <script>
+        function copyURL() {
+            const url = document.getElementById('mobileURL').textContent;
+            navigator.clipboard.writeText(url).then(() => {
+                const msg = document.getElementById('copyMessage');
+                msg.style.display = 'block';
+                setTimeout(() => {
+                    msg.style.display = 'none';
+                }, 3000);
+            });
+        }
+
+        // Auto-detect and update IP
+        window.addEventListener('load', () => {
+            fetch('/status')
+                .then(r => r.json())
+                .then(data => {
+                    console.log('Server status:', data);
+                })
+                .catch(e => console.log('Status check failed:', e));
+        });
+    </script>
+</body>
+
+</html>

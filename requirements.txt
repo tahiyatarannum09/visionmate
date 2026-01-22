@@ -1,0 +1,9 @@
+flask
+flask-socketio
+cryptography
+opencv-python
+pyopenssl
+pyttsx3
+keyboard
+gunicorn
+psycopg2-binary

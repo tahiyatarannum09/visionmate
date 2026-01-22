@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Broadcast - Smart Spectacles</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0e27;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px;
+            background: #1a1f3a;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #00d4ff;
+            font-size: 28px;
+        }
+
+        .status {
+            color: #888;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .status.active {
+            color: #4caf50;
+        }
+
+        .video-container {
+            max-width: 800px;
+            margin: 0 auto 20px;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        video {
+            width: 100%;
+            display: block;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+
+        .live-badge {
+            background: #f44336;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 5px;
+        }
+
+        .controls {
+            max-width: 800px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 15px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-start {
+            background: #4caf50;
+            color: #fff;
+        }
+
+        .btn-stop {
+            background: #f44336;
+            color: #fff;
+        }
+
+        .btn-led {
+            background: #ff9800;
+            color: #fff;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .info-card {
+            background: #1a1f3a;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .info-card h3 {
+            color: #00d4ff;
+            margin-bottom: 10px;
+        }
+
+        .info-card p {
+            color: #888;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>📹 Broadcasting Mode</h1>
+        <div class="status" id="status">Ready to start streaming</div>
+    </div>
+
+    <div class="video-container">
+        <video id="localVideo" autoplay muted playsinline></video>
+        <div class="overlay" id="overlay" style="display: none;">
+            <div class="live-badge">🔴 LIVE</div>
+            <div>FPS: <span id="fps">0</span></div>
+            <div>Viewers: <span id="viewers">0</span></div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn btn-start" id="btnStart" onclick="startStreaming()">Start Camera</button>
+        <button class="btn btn-stop" id="btnStop" onclick="stopStreaming()" disabled>Stop Stream</button>
+        <button class="btn btn-led" id="btnLED" onclick="toggleLED()" disabled>LED: OFF</button>
+    </div>
+
+    <div class="info-card">
+        <h3>📱 How to View on Mobile</h3>
+        <p>
+            On your mobile device, open: <strong id="viewerUrl"></strong><br>
+            The stream will appear in real-time with minimal latency.
+        </p>
+    </div>
+
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script>
+        const socket = io();
+        let localStream = null;
+        let isStreaming = false;
+        let isLEDOn = false;
+        let frameCount = 0;
+
+        // Get viewer URL
+        const viewerUrl = window.location.origin + '/viewer';
+        document.getElementById('viewerUrl').textContent = viewerUrl;
+
+        async function startStreaming() {
+            try {
+                // Request camera access
+                localStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        facingMode: 'user' // Use 'environment' for rear camera on mobile
+                    },
+                    audio: false
+                });
+
+                document.getElementById('localVideo').srcObject = localStream;
+                document.getElementById('status').textContent = '🟢 Streaming...';
+                document.getElementById('status').classList.add('active');
+                document.getElementById('overlay').style.display = 'block';
+                document.getElementById('btnStart').disabled = true;
+                document.getElementById('btnStop').disabled = false;
+                document.getElementById('btnLED').disabled = false;
+
+                isStreaming = true;
+                streamFrames();
+
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                alert('Camera access denied or not available');
+            }
+        }
+
+        function streamFrames() {
+            if (!isStreaming) return;
+
+            const video = document.getElementById('localVideo');
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+
+            function captureAndSend() {
+                if (!isStreaming) return;
+
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+                // Convert to JPEG and send via Socket.IO
+                canvas.toBlob((blob) => {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        socket.emit('stream_frame', {
+                            frame: reader.result,
+                            led: isLEDOn,
+                            timestamp: Date.now()
+                        });
+                        frameCount++;
+                    };
+                    reader.readAsDataURL(blob);
+                }, 'image/jpeg', 0.8);
+
+                setTimeout(captureAndSend, 100); // ~10 FPS
+            }
+
+            captureAndSend();
+        }
+
+        function stopStreaming() {
+            isStreaming = false;
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+                localStream = null;
+            }
+            document.getElementById('localVideo').srcObject = null;
+            document.getElementById('status').textContent = 'Stream stopped';
+            document.getElementById('status').classList.remove('active');
+            document.getElementById('overlay').style.display = 'none';
+            document.getElementById('btnStart').disabled = false;
+            document.getElementById('btnStop').disabled = true;
+            document.getElementById('btnLED').disabled = true;
+        }
+
+        function toggleLED() {
+            isLEDOn = !isLEDOn;
+            document.getElementById('btnLED').textContent = isLEDOn ? 'LED: ON' : 'LED: OFF';
+            socket.emit('led_toggle', { state: isLEDOn });
+        }
+
+        // Update FPS counter
+        setInterval(() => {
+            document.getElementById('fps').textContent = Math.round(frameCount / 1);
+            frameCount = 0;
+        }, 1000);
+
+        socket.on('connect', () => {
+            console.log('Connected to server');
+        });
+    </script>
+</body>
+
+</html>

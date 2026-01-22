@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>OrbitShare File Transfer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Inter', sans-serif;
+            background: #0d1117;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: #2b6eff;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: #161b22;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #30363d;
+        }
+
+        .upload-section {
+            margin-bottom: 30px;
+            text-align: center;
+            border: 2px dashed #30363d;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-label {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #1f6feb;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button {
+            margin-top: 10px;
+            padding: 10px 20px;
+            background: #238636;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .file-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #21262d;
+            padding: 10px;
+            margin-bottom: 5px;
+            border-radius: 6px;
+        }
+
+        .file-item a {
+            color: #4dabf7;
+            text-decoration: none;
+            border: 1px solid #4dabf7;
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+
+        .back-btn {
+            margin-bottom: 20px;
+            color: #8b949e;
+            text-decoration: none;
+            align-self: flex-start;
+        }
+    </style>
+</head>
+
+<body>
+    <a href="/" class="back-btn">← Back to Hub</a>
+    <h1>📂 File Transfer</h1>
+
+    <div class="container">
+        <h3>Upload File to Orbit</h3>
+        <div class="upload-section">
+            <input type="file" id="fileInput" onchange="showFileName()">
+            <label for="fileInput" class="file-label">Choose File</label>
+            <p id="fileName" style="color: #8b949e; margin-top:10px;">No file chosen</p>
+            <button onclick="uploadFile()">Send to Devices</button>
+        </div>
+
+        <h3>Available Files</h3>
+        <ul id="fileList" class="file-list">
+            <!-- Files loaded here -->
+        </ul>
+    </div>
+
+    <script>
+        function showFileName() {
+            const file = document.getElementById('fileInput').files[0];
+            if (file) {
+                document.getElementById('fileName').innerText = file.name;
+            }
+        }
+
+        async function uploadFile() {
+            const file = document.getElementById('fileInput').files[0];
+            if (!file) return alert("Select a file first.");
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            document.getElementById('fileName').innerText = "Uploading...";
+
+            try {
+                const res = await fetch('/upload', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (data.success) {
+                    alert("File Uploaded!");
+                    loadFiles();
+                    document.getElementById('fileName').innerText = "No file chosen";
+                } else {
+                    alert("Upload Failed");
+                }
+            } catch (e) {
+                alert("Error: " + e);
+            }
+        }
+
+        async function loadFiles() {
+            const res = await fetch('/list_files');
+            const data = await res.json();
+            const list = document.getElementById('fileList');
+            list.innerHTML = "";
+            data.files.forEach(f => {
+                const li = document.createElement('li');
+                li.className = 'file-item';
+                li.innerHTML = `<span>${f}</span> <a href="/download/${f}" download>Download</a>`;
+                list.appendChild(li);
+            });
+        }
+
+        loadFiles();
+        setInterval(loadFiles, 5000); // Auto refresh
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,15 @@
+// CAMERA PERMISSION FIX INSTRUCTIONS
+
+If camera permission is not working, do this:
+
+1. In Chrome, type in address bar: chrome://settings/content/camera
+2. Press Enter
+3. Look for "localhost:5000" or "192.168.0.3:5000" in the "Blocked" list
+4. Click the trash icon next to it to remove
+5. Go back to: localhost:5000/broadcast
+6. Click START CAMERA
+7. Now it should ask for permission!
+
+ALTERNATIVE:
+- Try using: 192.168.0.3:5000/broadcast (instead of localhost)
+- This creates a new permission request

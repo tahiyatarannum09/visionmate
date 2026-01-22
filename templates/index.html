@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OrbitShare | Cross-Device File Transfer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.js" crossorigin="anonymous"></script>
+    <style>
+        .stream-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .video-box {
+            width: 100%;
+            max-width: 400px;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        #local-video {
+            transform: scaleX(-1);
+        }
+
+        /* Mirror local cam */
+    </style>
+</head>
+
+<body>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="logo">OrbitShare</div>
+            <div class="status-badge" id="connection-status">Disconnected</div>
+        </header>
+
+        <!-- Main Content -->
+        <main>
+            <!-- Step 1: Pairing (Connection Code) -->
+            <section id="pairing-section" class="card fade-in">
+                <h2>Pair Device</h2>
+                <div class="pairing-wrapper">
+                    <!-- Host Mode: Show Code -->
+                    <div class="code-section">
+                        <p class="sub-text">On your other device, go to <strong id="host-url-display"
+                                class="accent-text">loading...</strong> and enter:</p>
+                        <div id="generated-code-display" class="security-code">------</div>
+                    </div>
+
+                    <div class="divider-vertical"></div>
+
+                    <!-- Client Mode: Enter Code -->
+                    <div class="input-section">
+                        <p class="sub-text">Or enter code from another device:</p>
+                        <div class="join-input-group">
+                            <input type="text" id="partner-code-input" placeholder="000000" maxlength="6"
+                                inputmode="numeric" autocomplete="off">
+                            <button id="connect-partner-btn" class="btn-secondary">Connect</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Step 2: Camera Stream (Real-Time 2.0) -->
+            <section id="stream-section" class="card hidden">
+                <h2 id="stream-role-title">Camera Feed</h2>
+
+                <!-- Controls for Mobile (Broadcaster) -->
+                <div id="broadcaster-controls" class="stream-container hidden">
+                    <button id="start-cam-btn" class="btn-primary">Start Camera</button>
+                    <video id="local-video" autoplay playsinline muted class="video-box hidden"></video>
+                    <canvas id="stream-canvas" style="display:none;"></canvas> <!-- Hidden canvas for capture -->
+                    <div class="status-text">Streaming to Laptop A...</div>
+                </div>
+
+                <!-- View for Laptop B (Viewer) -->
+                <div id="viewer-controls" class="stream-container hidden">
+                    <img id="remote-feed" class="video-box" src="" alt="Waiting for stream...">
+                    <button id="capture-btn" class="btn-secondary">Capture Screenshot (Remote)</button>
+                </div>
+            </section>
+
+            <!-- Step 3: File Transfer (Legacy) -->
+            <section id="transfer-section" class="card hidden">
+                <h2>Send Files</h2>
+                <div class="upload-area" id="drop-zone">
+                    <input type="file" id="file-input" multiple hidden>
+                    <label for="file-input" class="upload-label">
+                        <span class="icon">☁️</span>
+                        <span>Click to Select or Drag Files</span>
+                    </label>
+                </div>
+                <button id="send-btn" class="btn-primary" disabled>Send Files</button>
+            </section>
+
+            <!-- Status Section -->
+            <section id="status-section" class="card">
+                <h3>Activity</h3>
+                <div id="transfer-status" class="status-list">
+                    <!-- Transfer items will appear here -->
+                    <div class="empty-state">No active transfers</div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Voice Command Button -->
+    <button id="mic-btn" class="fab-mic" title="Voice Command">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+        </svg>
+    </button>
+    <div id="voice-overlay" class="voice-overlay hidden">
+        <div class="voice-waves">
+            <span></span><span></span><span></span><span></span>
+        </div>
+        <p id="voice-status">Listening...</p>
+    </div>
+
+    <script>
+        const SERVER_PRE_CODE = "{{ pre_code if pre_code else '' }}";
+        const SERVER_HOST_IP = "{{ host_ip if host_ip else '' }}";
+        const SERVER_PORT = "{{ port }}";
+        // DEBUG:
+        if (!SERVER_PRE_CODE) {
+            console.log("No Pre-Code found. Mode might not be 'host'");
+        } else {
+            console.log("Pre-Code Found:", SERVER_PRE_CODE);
+        }
+    </script>
+    <script src="/static/js/main.js"></script>
+</body>
+
+</html>

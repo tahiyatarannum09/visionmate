@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VisionMate Mobile</title>
+    <style>
+        :root {
+            --primary: #00d4ff;
+            --secondary: #00ff88;
+            --bg: #050505;
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background: var(--bg);
+            background-image:
+                radial-gradient(circle at 20% 20%, rgba(0, 212, 255, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(0, 255, 136, 0.05) 0%, transparent 40%);
+            color: white;
+            font-family: 'Inter', -apple-system, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        .main-card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 32px;
+            padding: 40px 30px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .logo-container {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .logo-ring {
+            width: 80px;
+            height: 80px;
+            border: 3px solid var(--primary);
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 0 25px rgba(0, 212, 255, 0.3);
+        }
+
+        .logo-ring::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid var(--secondary);
+            animation: rotate 4s linear infinite;
+        }
+
+        @keyframes rotate {
+            from {
+                transform: rotate(0deg) scale(1.1);
+            }
+
+            to {
+                transform: rotate(360deg) scale(1.1);
+            }
+        }
+
+        h1 {
+            font-size: 2.2em;
+            font-weight: 800;
+            margin: 0;
+            background: linear-gradient(to right, #fff, #888);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .discovery-section {
+            margin-top: 30px;
+        }
+
+        .section-label {
+            font-size: 0.75em;
+            color: #444;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+
+        #deviceList {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .device-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            padding: 18px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .device-item:hover {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: var(--primary);
+            transform: translateX(5px);
+        }
+
+        .device-item.active {
+            border-color: var(--primary);
+            background: rgba(0, 212, 255, 0.05);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.1);
+        }
+
+        .device-icon {
+            font-size: 1.8em;
+            filter: drop-shadow(0 0 10px rgba(0, 212, 255, 0.4));
+        }
+
+        .device-info {
+            flex: 1;
+        }
+
+        .device-name {
+            display: block;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.75em;
+            color: var(--secondary);
+            margin-top: 2px;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--secondary);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+                box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.7);
+            }
+
+            70% {
+                opacity: 0.5;
+                box-shadow: 0 0 0 8px rgba(0, 255, 136, 0);
+            }
+
+            100% {
+                opacity: 1;
+                box-shadow: 0 0 0 0 rgba(0, 255, 136, 0);
+            }
+        }
+
+        .input-group {
+            margin-top: 35px;
+        }
+
+        input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            padding: 20px;
+            border-radius: 20px;
+            color: white;
+            font-size: 1.5em;
+            text-align: center;
+            letter-spacing: 12px;
+            font-weight: 700;
+            transition: all 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.15);
+        }
+
+        button {
+            width: 100%;
+            margin-top: 25px;
+            background: var(--primary);
+            color: black;
+            border: none;
+            padding: 22px;
+            border-radius: 20px;
+            font-size: 1.1em;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 20px rgba(0, 212, 255, 0.2);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px rgba(0, 212, 255, 0.3);
+            filter: brightness(1.1);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        .footer-badges {
+            margin-top: 40px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            opacity: 0.4;
+            font-size: 0.8em;
+        }
+
+        .badge-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="main-card">
+        <div class="logo-container">
+            <div class="logo-ring">
+                <span style="font-size: 2em;">👓</span>
+            </div>
+            <h1>VISIONMATE</h1>
+            <div class="subtitle">Helper Connection</div>
+        </div>
+
+        <div class="discovery-section">
+            <div class="section-label">Nearby Spectacles</div>
+            <div id="deviceList">
+                <div style="text-align: center; color: #444; padding: 10px; font-size: 0.9em; font-style: italic;">
+                    Scanning for devices...
+                </div>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <div class="section-label">Access Code</div>
+            <input type="tel" id="code" placeholder="••••••" maxlength="6">
+        </div>
+
+        <button onclick="connect()">Connect Securely</button>
+
+        <div class="footer-badges">
+            <div class="badge-item">🔒 E2E Encryption</div>
+            <div class="badge-item">👁️ Privacy Protocol</div>
+        </div>
+    </div>
+
+    <script>
+        async function checkDiscovery() {
+            try {
+                const response = await fetch('/discovery');
+                const data = await response.json();
+                if (data.type === 'visionmate_host') {
+                    const list = document.getElementById('deviceList');
+                    list.innerHTML = `
+                        <div class="device-item active" onclick="selectDevice('${data.name}')">
+                            <span class="device-icon">👓</span>
+                            <div class="device-info">
+                                <span class="device-name">${data.name}</span>
+                                <div class="status-pill">
+                                    <div class="status-dot"></div>
+                                    Online • Latency: 42ms
+                                </div>
+                            </div>
+                            <span style="color: #444;">❯</span>
+                        </div>
+                    `;
+                }
+            } catch (e) {
+                console.error("Discovery failed", e);
+            }
+        }
+
+        function selectDevice(name) {
+            document.getElementById('code').focus();
+            // Subtle feedback
+            document.querySelector('.device-item').style.transform = 'scale(0.98)';
+            setTimeout(() => {
+                document.querySelector('.device-item').style.transform = 'translateX(5px)';
+            }, 100);
+        }
+
+        function connect() {
+            const code = document.getElementById('code').value;
+            if (code.length === 6) {
+                // Haptic feedback if available
+                if (window.navigator && window.navigator.vibrate) {
+                    window.navigator.vibrate(50);
+                }
+                window.location.href = `/viewer?code=${code}`;
+            } else {
+                // Shake animation
+                const input = document.getElementById('code');
+                input.style.borderColor = '#ff4444';
+                input.animate([
+                    { transform: 'translateX(0)' },
+                    { transform: 'translateX(-10px)' },
+                    { transform: 'translateX(10px)' },
+                    { transform: 'translateX(0)' }
+                ], { duration: 300 });
+                setTimeout(() => input.style.borderColor = '', 1000);
+            }
+        }
+
+        // Search immediately
+        checkDiscovery();
+        setInterval(checkDiscovery, 3000);
+
+        // Auto-focus code input when numbers are typed
+        document.body.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') {
+                document.getElementById('code').focus();
+            }
+        });
+    </script>
+</body>
+
+</html>

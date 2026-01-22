@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionMate Connection Hub</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0a0a, #1a1a2e, #16213e);
+            color: #0ff;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px #0ff;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from {
+                text-shadow: 0 0 10px #0ff, 0 0 20px #0ff;
+            }
+
+            to {
+                text-shadow: 0 0 20px #0ff, 0 0 30px #0ff, 0 0 40px #0af;
+            }
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #0af;
+            font-size: 1.2em;
+            margin-bottom: 40px;
+        }
+
+        .status-banner {
+            background: linear-gradient(135deg, rgba(0, 255, 0, 0.1), rgba(0, 200, 0, 0.1));
+            border: 2px solid #0f0;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.3);
+        }
+
+        .status-banner h2 {
+            color: #0f0;
+            font-size: 2em;
+            margin-bottom: 15px;
+        }
+
+        .status-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .info-card {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid #0f0;
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .info-card h3 {
+            color: #0ff;
+            font-size: 1em;
+            margin-bottom: 10px;
+        }
+
+        .info-card .value {
+            color: #0f0;
+            font-size: 1.5em;
+            font-family: monospace;
+            word-break: break-all;
+        }
+
+        .connection-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(0, 50, 50, 0.3);
+            border: 2px solid #0ff;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.2);
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 40px rgba(0, 255, 255, 0.4);
+        }
+
+        .card h2 {
+            color: #0ff;
+            font-size: 2em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon {
+            font-size: 1.5em;
+        }
+
+        .description {
+            color: #aaa;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .url-display {
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid #0f0;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            font-family: monospace;
+            color: #0f0;
+            font-size: 1.1em;
+            word-break: break-all;
+            position: relative;
+        }
+
+        .pairing-code {
+            background: linear-gradient(135deg, rgba(255, 255, 0, 0.1), rgba(255, 200, 0, 0.1));
+            border: 3px solid #ff0;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        .pairing-code .label {
+            color: #ff0;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .pairing-code .code {
+            color: #ff0;
+            font-size: 3em;
+            font-family: monospace;
+            letter-spacing: 10px;
+            text-shadow: 0 0 10px #ff0;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #0ff, #0af);
+            color: #000;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            cursor: pointer;
+            font-weight: bold;
+            text-decoration: none;
+            display: inline-block;
+            margin: 5px;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 255, 255, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 255, 255, 0.5);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #0f0, #0a0);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ff0, #fa0);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .troubleshooting {
+            background: rgba(255, 100, 0, 0.1);
+            border: 2px solid #ff6600;
+            border-left: 6px solid #ff6600;
+            border-radius: 10px;
+            padding: 25px;
+            margin-top: 30px;
+        }
+
+        .troubleshooting h3 {
+            color: #ff6600;
+            font-size: 1.8em;
+            margin-bottom: 15px;
+        }
+
+        .troubleshooting ul {
+            color: #ff9955;
+            line-height: 2;
+            margin-left: 25px;
+        }
+
+        .troubleshooting li {
+            margin: 10px 0;
+        }
+
+        .success-msg {
+            display: none;
+            background: rgba(0, 255, 0, 0.2);
+            border: 2px solid #0f0;
+            color: #0f0;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 10px;
+            text-align: center;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .live-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            background: #0f0;
+            border-radius: 50%;
+            animation: pulse 1.5s ease-in-out infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(1.2);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🦯 VisionMate Connection Hub</h1>
+        <p class="subtitle">Privacy-First Camera Streaming System</p>
+
+        <div class="status-banner">
+            <h2><span class="live-indicator"></span>Server Status: ONLINE</h2>
+            <div class="status-info">
+                <div class="info-card">
+                    <h3>🌐 Server IP</h3>
+                    <div class="value" id="serverIP">10.218.158.197</div>
+                </div>
+                <div class="info-card">
+                    <h3>🔌 Port</h3>
+                    <div class="value">5002</div>
+                </div>
+                <div class="info-card">
+                    <h3>⏰ Current Time</h3>
+                    <div class="value" id="currentTime">--:--:--</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="connection-grid">
+            <!-- Laptop/Chrome Connection -->
+            <div class="card">
+                <h2><span class="icon">💻</span> Laptop / Chrome</h2>
+                <p class="description">
+                    Open this on your laptop's Chrome browser to act as the camera source (spectacles view).
+                </p>
+
+                <div class="url-display" id="laptopURL">
+                    http://localhost:5002
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-success" onclick="openLaptop()">🚀 Open Now</button>
+                    <button class="btn" onclick="copyURL('laptopURL')">📋 Copy Link</button>
+                </div>
+                <div class="success-msg" id="laptop-copied">✅ Copied to clipboard!</div>
+
+                <div style="margin-top: 20px; padding: 15px; background: rgba(0,255,255,0.05); border-radius: 8px;">
+                    <strong style="color: #0ff;">ℹ️ What you'll see:</strong>
+                    <ul style="color: #aaa; margin-top: 10px; line-height: 1.8;">
+                        <li>Pairing code for mobile connection</li>
+                        <li>Privacy controls (Stop Camera button)</li>
+                        <li>Speak Code button (for blind users)</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Mobile Connection -->
+            <div class="card">
+                <h2><span class="icon">📱</span> Mobile App</h2>
+                <p class="description">
+                    Connect your mobile phone (must be on the same WiFi network) to view the camera stream.
+                </p>
+
+                <div class="pairing-code">
+                    <div class="label">🔑 USE THIS CODE TO CONNECT:</div>
+                    <div class="code" id="pairingCode">------</div>
+                </div>
+
+                <div class="url-display" id="mobileURL">
+                    http://10.218.158.197:5002/mobile
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-warning" onclick="copyURL('mobileURL')">📋 Copy Mobile Link</button>
+                    <button class="btn" onclick="fetchPairingCode()">🔄 Get Pairing Code</button>
+                </div>
+                <div class="success-msg" id="mobile-copied">✅ Copied to clipboard!</div>
+
+                <div style="margin-top: 20px; padding: 15px; background: rgba(255,255,0,0.05); border-radius: 8px;">
+                    <strong style="color: #ff0;">📱 Steps to Connect:</strong>
+                    <ol style="color: #aaa; margin-top: 10px; line-height: 1.8; margin-left: 20px;">
+                        <li>Make sure mobile is on <strong>same WiFi</strong></li>
+                        <li>Open the mobile URL above</li>
+                        <li>Enter the pairing code shown</li>
+                        <li>View live camera stream!</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Access Links -->
+        <div class="card">
+            <h2><span class="icon">⚡</span> Quick Access Links</h2>
+            <div class="btn-group">
+                <a href="http://localhost:5002" class="btn" target="_blank">
+                    💻 Laptop Camera Interface
+                </a>
+                <a href="http://10.218.158.197:5002/mobile" class="btn" target="_blank">
+                    📱 Mobile Landing Page
+                </a>
+                <a href="http://10.218.158.197:5002/status" class="btn" target="_blank">
+                    📊 Server Status (JSON)
+                </a>
+                <button class="btn btn-success" onclick="location.reload()">
+                    🔄 Refresh Page
+                </button>
+            </div>
+        </div>
+
+        <!-- Troubleshooting -->
+        <div class="troubleshooting">
+            <h3>⚠️ Troubleshooting Guide</h3>
+            <ul>
+                <li><strong>Mobile can't connect?</strong>
+                    <ul style="margin-left: 20px; margin-top: 5px;">
+                        <li>✓ Both devices on SAME WiFi network?</li>
+                        <li>✓ Windows Firewall blocking? Run <code>FIX_FIREWALL.bat</code> as admin</li>
+                        <li>✓ Correct IP address? Check with <code>ipconfig</code></li>
+                    </ul>
+                </li>
+                <li><strong>Server not responding?</strong>
+                    <ul style="margin-left: 20px; margin-top: 5px;">
+                        <li>✓ Is the server running? Check command window</li>
+                        <li>✓ Multiple instances? Kill all Python processes and restart</li>
+                        <li>✓ Port 5002 already in use? Close conflicting applications</li>
+                    </ul>
+                </li>
+                <li><strong>Camera not showing?</strong>
+                    <ul style="margin-left: 20px; margin-top: 5px;">
+                        <li>✓ Grant camera permissions on laptop</li>
+                        <li>✓ Check if another app is using the camera</li>
+                        <li>✓ Try refreshing both laptop and mobile pages</li>
+                    </ul>
+                </li>
+                <li><strong>Still having issues?</strong> Contact support or check the server logs in the terminal
+                    window</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // Update current time
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = now.toLocaleTimeString();
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // Fetch pairing code from server
+        function fetchPairingCode() {
+            fetch('http://localhost:5002/status')
+                .then(r => r.json())
+                .then(data => {
+                    console.log('Server status:', data);
+                    // Note: The pairing code is not exposed in status endpoint for security
+                    // You need to get it from the main page
+                    alert('Open the laptop interface to see the current pairing code!');
+                })
+                .catch(e => {
+                    alert('Could not connect to server. Make sure it is running!');
+                    console.error(e);
+                });
+        }
+
+        // Copy URL to clipboard
+        function copyURL(elementId) {
+            const text = document.getElementById(elementId).textContent.trim();
+            navigator.clipboard.writeText(text).then(() => {
+                const msgId = elementId === 'laptopURL' ? 'laptop-copied' : 'mobile-copied';
+                const msg = document.getElementById(msgId);
+                msg.style.display = 'block';
+                setTimeout(() => {
+                    msg.style.display = 'none';
+                }, 3000);
+            }).catch(err => {
+                alert('Failed to copy: ' + err);
+            });
+        }
+
+        // Open laptop interface
+        function openLaptop() {
+            window.open('http://localhost:5002', '_blank');
+        }
+
+        // Auto-fetch IP on load
+        window.addEventListener('load', () => {
+            // Try to ping the server
+            fetch('http://localhost:5002/status')
+                .then(r => r.json())
+                .then(data => {
+                    console.log('✅ Server is responding!', data);
+                })
+                .catch(e => {
+                    console.warn('⚠️ Server not responding:', e);
+                    document.querySelector('.status-banner h2').innerHTML =
+                        '<span style="color: #ff6600;">⚠️ Server Status: OFFLINE or NOT STARTED</span>';
+                    document.querySelector('.live-indicator').style.background = '#ff6600';
+                });
+        });
+    </script>
+</body>
+
+</html>

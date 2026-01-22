@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>OrbitShare Hub</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #0d1117;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .header {
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .status-badge {
+            background: #0f2d1e;
+            color: #2ea043;
+            padding: 5px 15px;
+            border-radius: 20px;
+            border: 1px solid #2ea043;
+            font-size: 14px;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .card-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .card {
+            padding: 30px;
+            border-radius: 20px;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.2s;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 120px;
+        }
+
+        .card:hover {
+            transform: scale(1.02);
+        }
+
+        .card-blue {
+            background: linear-gradient(135deg, #2b6eff, #0044cc);
+            box-shadow: 0 10px 30px rgba(43, 110, 255, 0.3);
+        }
+
+        .card-orange {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            box-shadow: 0 10px 30px rgba(245, 158, 11, 0.3);
+        }
+
+        .card h2 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .card p {
+            margin: 5px 0 0;
+            opacity: 0.8;
+            font-size: 14px;
+        }
+
+        .icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        /* Modal Styles for Session Join */
+        #modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .modal {
+            background: #161b22;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 350px;
+            text-align: center;
+            border: 1px solid #30363d;
+        }
+
+        input {
+            width: 80%;
+            padding: 12px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border: 1px solid #30363d;
+            background: #0d1117;
+            color: white;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        .btn-green {
+            background: #238636;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .btn-cancel {
+            background: transparent;
+            color: #8b949e;
+            border: none;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        #qr-display {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <div class="status-badge">● Connected to PC</div>
+        <h2>ORBITSHARE</h2>
+    </div>
+
+    <div class="card-container">
+        <!-- File Transfer Card -->
+        <div class="card card-blue" onclick="window.location.href='/files'">
+            <div class="icon">📂</div>
+            <h2>File Transfer</h2>
+            <p>Send & Receive Files</p>
+        </div>
+
+        <!-- Live Telecast Card -->
+        <div class="card card-orange" onclick="openTelecastModal()">
+            <div class="icon">📡</div>
+            <h2>Live Telecast</h2>
+            <p>Stream Camera to PC</p>
+        </div>
+    </div>
+
+    <!-- Modal for Telecast Setup -->
+    <div id="modal-overlay">
+        <div class="modal">
+            <h3>Start or Join Telecast</h3>
+            <button class="btn-green" onclick="createSession()">Start New Session</button>
+
+            <div style="margin: 20px 0; border-top: 1px solid #30363d; position: relative;">
+                <span
+                    style="background:#161b22; padding:0 10px; position:absolute; top:-10px; left:50%; transform:translateX(-50%); color:#8b949e; font-size:12px;">OR
+                    JOIN</span>
+            </div>
+
+            <input type="text" id="session-input" placeholder="Enter 6-digit ID">
+            <button class="btn-green" style="background: #1f6feb;" onclick="joinAs('viewer')">Join as Viewer</button>
+            <button class="btn-green" style="background: #e0a800; color: black;" onclick="joinAs('mobile')">Join as
+                Source</button>
+
+            <button class="btn-cancel" onclick="closeModal()">Close</button>
+
+            <!-- QR Container inside Modal -->
+            <div id="qr-display">
+                <img id="qr-code" src="" width="150" style="border-radius: 10px;">
+                <p id="qr-link" style="font-size: 12px; color: #4dabf7; word-break: break-all;"></p>
+                <button onclick="enterCreatedSession()" class="btn-green">Enter Session</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openTelecastModal() {
+            document.getElementById('modal-overlay').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').style.display = 'none';
+            document.getElementById('qr-display').style.display = 'none';
+        }
+
+        async function createSession() {
+            const res = await fetch('/create_session');
+            const data = await res.json();
+
+            // Show QR in modal
+            document.getElementById('qr-display').style.display = 'block';
+            document.getElementById('qr-code').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(data.mobile_url)}`;
+            document.getElementById('qr-link').innerText = "ID: " + data.session_id;
+
+            // Allow user to click to enter as source directly
+            window.createdSessionId = data.session_id;
+        }
+
+        function enterCreatedSession() {
+            if (window.createdSessionId) {
+                window.location.href = `/mobile/${window.createdSessionId}`;
+            }
+        }
+
+        function joinAs(role) {
+            const id = document.getElementById('session-input').value.trim();
+            if (id.length < 1) {
+                alert("Please enter a Session ID");
+                return;
+            }
+            if (role === 'viewer') {
+                window.location.href = `/viewer/${id}`;
+            } else {
+                window.location.href = `/mobile/${id}`;
+            }
+        }
+    </script>
+</body>
+
+</html>

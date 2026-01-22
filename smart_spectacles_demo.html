@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Spectacles - Android App Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .phone-frame {
+            width: 100%;
+            max-width: 400px;
+            background: #0a0e27;
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(0, 212, 255, 0.3);
+            overflow: hidden;
+            border: 8px solid #1a1f3a;
+        }
+
+        .status-bar {
+            background: #000;
+            padding: 8px 20px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #fff;
+        }
+
+        .app-container {
+            padding: 20px;
+            background: #0a0e27;
+        }
+
+        .header {
+            text-align: center;
+            color: #00d4ff;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .status-card {
+            background: #1a1f3a;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        .device-name {
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .status-text {
+            color: #888;
+            font-size: 14px;
+        }
+
+        .status-text.active {
+            color: #4caf50;
+        }
+
+        .video-container {
+            width: 100%;
+            height: 250px;
+            background: #000;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            position: relative;
+            overflow: hidden;
+            display: none;
+        }
+
+        .video-container.active {
+            display: block;
+        }
+
+        .video-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .simulated-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .button {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-scan {
+            background: #00d4ff;
+            color: #fff;
+        }
+
+        .btn-connect {
+            background: #4caf50;
+            color: #fff;
+        }
+
+        .btn-led {
+            background: #ff9800;
+            color: #fff;
+        }
+
+        .btn-disconnect {
+            background: #f44336;
+            color: #fff;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .control-row .button {
+            flex: 1;
+        }
+
+        .footer {
+            text-align: center;
+            color: #555;
+            font-size: 11px;
+            padding: 12px;
+        }
+
+        .scanning-animation {
+            display: inline-block;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .connected-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: #4caf50;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: blink 1s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="phone-frame">
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <span>⚡ 14:33</span>
+            <span>📶 WiFi | 🔋 85%</span>
+        </div>
+
+        <!-- App Container -->
+        <div class="app-container">
+            <!-- Header -->
+            <div class="header">Smart Spectacles</div>
+
+            <!-- Status Card -->
+            <div class="status-card">
+                <div class="device-name" id="deviceName">No Device Connected</div>
+                <div class="status-text" id="statusText">Tap 'Scan' to find devices</div>
+            </div>
+
+            <!-- Video Container -->
+            <div class="video-container" id="videoContainer">
+                <canvas id="videoCanvas"></canvas>
+            </div>
+
+            <!-- Control Buttons -->
+            <div>
+                <button class="button btn-scan" id="btnScan" onclick="scanDevices()">
+                    Scan for Devices
+                </button>
+                <button class="button btn-connect" id="btnConnect" onclick="connectWiFi()" disabled>
+                    Connect to Wi-Fi
+                </button>
+                <div class="control-row">
+                    <button class="button btn-led" id="btnLED" onclick="toggleLED()" disabled>
+                        LED: OFF
+                    </button>
+                    <button class="button btn-disconnect" id="btnDisconnect" onclick="disconnect()" disabled>
+                        Disconnect
+                    </button>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="footer">© 2026 Smart Spectacle System v1.0</div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let isConnected = false;
+        let isLEDOn = false;
+        let isStreaming = false;
+        let canvas, ctx;
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        function updateStatus(deviceName, statusText, isActive = false) {
+            document.getElementById('deviceName').innerHTML = deviceName;
+            document.getElementById('statusText').innerHTML = statusText;
+            if (isActive) {
+                document.getElementById('statusText').classList.add('active');
+            } else {
+                document.getElementById('statusText').classList.remove('active');
+            }
+        }
+
+        function scanDevices() {
+            document.getElementById('btnScan').disabled = true;
+            updateStatus('Scanning...', '<span class="scanning-animation">🔍 Looking for Spectacle_X1...</span>');
+            showToast('Bluetooth scan started');
+
+            setTimeout(() => {
+                updateStatus('Found: Spectacle_X1', '<span class="connected-indicator"></span>Connecting via BLE...', true);
+                showToast('Device found!');
+
+                setTimeout(() => {
+                    updateStatus('Spectacle_X1', '<span class="connected-indicator"></span>BLE Connected! Ready to stream.', true);
+                    isConnected = true;
+                    document.getElementById('btnConnect').disabled = false;
+                    document.getElementById('btnScan').disabled = false;
+                    showToast('BLE connection established');
+                }, 1500);
+            }, 2000);
+        }
+
+        function connectWiFi() {
+            updateStatus('Spectacle_X1', 'Connecting to Wi-Fi hotspot...', true);
+            showToast('Joining Spectacle_Cam_X1...');
+            document.getElementById('btnConnect').disabled = true;
+
+            setTimeout(() => {
+                updateStatus('Spectacle_X1', '<span class="connected-indicator"></span>Wi-Fi Connected! Starting stream...', true);
+                showToast('Connected to 192.168.4.1');
+
+                setTimeout(() => {
+                    startVideoStream();
+                }, 1000);
+            }, 2000);
+        }
+
+        function startVideoStream() {
+            document.getElementById('videoContainer').classList.add('active');
+            updateStatus('Spectacle_X1', '<span class="connected-indicator"></span>Streaming @ 192.168.4.1/stream', true);
+            document.getElementById('btnLED').disabled = false;
+            document.getElementById('btnDisconnect').disabled = false;
+            isStreaming = true;
+            showToast('Live stream started');
+
+            // Simulate video with animated canvas
+            canvas = document.getElementById('videoCanvas');
+            ctx = canvas.getContext('2d');
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+
+            animateVideo();
+        }
+
+        function animateVideo() {
+            if (!isStreaming) return;
+
+            // Simulate a "first-person view" with moving elements
+            ctx.fillStyle = '#1a1f3a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Simulated "live" effect
+            const time = Date.now() / 1000;
+
+            // Draw grid (simulating a desk/workspace)
+            ctx.strokeStyle = '#00d4ff';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 30) {
+                ctx.globalAlpha = 0.1;
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+
+            // Central "object" (simulating something in view)
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#ff9800';
+            const size = 40 + Math.sin(time * 2) * 10;
+            ctx.fillRect(canvas.width / 2 - size / 2, canvas.height / 2 - size / 2, size, size);
+
+            // Text overlay
+            ctx.fillStyle = '#00d4ff';
+            ctx.font = '14px monospace';
+            ctx.fillText('LIVE VIEW', 10, 20);
+            ctx.fillText(`FPS: ${Math.floor(15 + Math.random() * 5)}`, 10, 40);
+            ctx.fillText(`Time: ${new Date().toLocaleTimeString()}`, 10, 60);
+
+            // LED indicator
+            if (isLEDOn) {
+                ctx.fillStyle = '#ffeb3b';
+                ctx.beginPath();
+                ctx.arc(canvas.width - 30, 30, 10, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillText('💡', canvas.width - 40, 40);
+            }
+
+            requestAnimationFrame(animateVideo);
+        }
+
+        function toggleLED() {
+            isLEDOn = !isLEDOn;
+            document.getElementById('btnLED').textContent = isLEDOn ? 'LED: ON' : 'LED: OFF';
+            showToast(isLEDOn ? 'Flash LED turned ON' : 'Flash LED turned OFF');
+        }
+
+        function disconnect() {
+            isStreaming = false;
+            isConnected = false;
+            isLEDOn = false;
+            document.getElementById('videoContainer').classList.remove('active');
+            document.getElementById('btnConnect').disabled = true;
+            document.getElementById('btnLED').disabled = true;
+            document.getElementById('btnDisconnect').disabled = true;
+            document.getElementById('btnLED').textContent = 'LED: OFF';
+            updateStatus('No Device Connected', 'Tap \'Scan\' to find devices');
+            showToast('Disconnected from Spectacle_X1');
+        }
+    </script>
+</body>
+
+</html>

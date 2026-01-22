@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viewer - Smart Spectacles</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0e27;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px;
+            background: #1a1f3a;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #00d4ff;
+            font-size: 28px;
+        }
+
+        .status {
+            color: #888;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .status.active {
+            color: #4caf50;
+        }
+
+        .video-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #streamImage {
+            width: 100%;
+            display: none;
+        }
+
+        .waiting {
+            color: #555;
+            font-size: 18px;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            display: none;
+        }
+
+        .live-badge {
+            background: #f44336;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 5px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        .led-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255, 235, 59, 0.9);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            display: none;
+            animation: glow 1s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 10px rgba(255, 235, 59, 0.5);
+            }
+
+            50% {
+                box-shadow: 0 0 20px rgba(255, 235, 59, 1);
+            }
+        }
+
+        .stats {
+            max-width: 800px;
+            margin: 20px auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .stat-card {
+            background: #1a1f3a;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #888;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>👀 Viewer Mode</h1>
+        <div class="status" id="status">Waiting for stream...</div>
+    </div>
+
+    <div class="video-container">
+        <img id="streamImage" alt="Live Stream">
+        <div class="waiting" id="waiting">⏳ Waiting for broadcaster...</div>
+        <div class="overlay" id="overlay">
+            <div class="live-badge">🔴 LIVE</div>
+            <div>Latency: <span id="latency">0</span>ms</div>
+        </div>
+        <div class="led-indicator" id="ledIndicator">💡 LED ON</div>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-value" id="fps">0</div>
+            <div class="stat-label">Frames/sec</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="bandwidth">0</div>
+            <div class="stat-label">KB/sec</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="quality">N/A</div>
+            <div class="stat-label">Quality</div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script>
+        const socket = io();
+        let frameCount = 0;
+        let bytesReceived = 0;
+        let lastFrameTime = 0;
+
+        socket.on('connect', () => {
+            console.log('Connected to server');
+            document.getElementById('status').textContent = '🟢 Connected - Waiting for stream';
+        });
+
+        socket.on('receive_frame', (data) => {
+            const streamImg = document.getElementById('streamImage');
+            const waiting = document.getElementById('waiting');
+            const overlay = document.getElementById('overlay');
+            const status = document.getElementById('status');
+
+            // Show the stream
+            streamImg.src = data.frame;
+            streamImg.style.display = 'block';
+            waiting.style.display = 'none';
+            overlay.style.display = 'block';
+            status.textContent = '🟢 Receiving live stream';
+            status.classList.add('active');
+
+            // Calculate latency
+            const latency = Date.now() - data.timestamp;
+            document.getElementById('latency').textContent = latency;
+
+            // Update LED indicator
+            const ledIndicator = document.getElementById('ledIndicator');
+            if (data.led) {
+                ledIndicator.style.display = 'block';
+            } else {
+                ledIndicator.style.display = 'none';
+            }
+
+            // Track stats
+            frameCount++;
+            bytesReceived += data.frame.length;
+            lastFrameTime = Date.now();
+        });
+
+        socket.on('led_command', (data) => {
+            console.log('LED state:', data.state);
+        });
+
+        // Update FPS counter
+        setInterval(() => {
+            document.getElementById('fps').textContent = frameCount;
+            const kbps = Math.round(bytesReceived / 1024);
+            document.getElementById('bandwidth').textContent = kbps;
+
+            // Determine quality based on FPS
+            let quality = 'N/A';
+            if (frameCount >= 15) quality = 'Excellent';
+            else if (frameCount >= 10) quality = 'Good';
+            else if (frameCount > 0) quality = 'Fair';
+            document.getElementById('quality').textContent = quality;
+
+            frameCount = 0;
+            bytesReceived = 0;
+
+            // Check if stream stopped
+            if (Date.now() - lastFrameTime > 3000 && lastFrameTime > 0) {
+                document.getElementById('streamImage').style.display = 'none';
+                document.getElementById('waiting').style.display = 'block';
+                document.getElementById('overlay').style.display = 'none';
+                document.getElementById('status').textContent = 'Stream disconnected';
+                document.getElementById('status').classList.remove('active');
+            }
+        }, 1000);
+
+        socket.on('disconnect', () => {
+            document.getElementById('status').textContent = '🔴 Disconnected from server';
+            document.getElementById('status').classList.remove('active');
+        });
+    </script>
+</body>
+
+</html>

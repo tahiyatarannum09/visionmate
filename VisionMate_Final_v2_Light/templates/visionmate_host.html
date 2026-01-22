@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionMate - Host Controller</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #1a1a1a;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            text-align: center;
+        }
+
+        h1 {
+            color: #00d4ff;
+        }
+
+        .code {
+            font-size: 3em;
+            font-weight: bold;
+            letter-spacing: 5px;
+            background: #333;
+            padding: 20px 40px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 2px solid #00d4ff;
+        }
+
+        .status {
+            margin-top: 20px;
+            font-size: 1.2em;
+            color: #888;
+        }
+
+        .log {
+            margin-top: 20px;
+            font-size: 0.9em;
+            opacity: 0.6;
+            max-height: 200px;
+            overflow-y: auto;
+            text-align: left;
+            width: 80%;
+            background: #000;
+            padding: 10px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- STARTUP OVERLAY TO UNLOCK AUDIO -->
+    <div id="startOverlay"
+        style="position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+        <h1 style="font-size: 4em; color: #00ff88; margin-bottom: 20px;">VISIONMATE SYSTEM</h1>
+        <p style="font-size: 2em; color: white; margin-bottom: 40px;">Click below to enable audio for the blind user</p>
+        <button id="startBtn"
+            style="font-size: 2.5em; padding: 30px 60px; background: #00ff88; color: black; border: none; border-radius: 50px; cursor: pointer; box-shadow: 0 0 50px #00ff88; font-weight: bold;">
+            🔊 START AUDIO SYSTEM
+        </button>
+    </div>
+
+    <h1>VisionMate Spectacles (Laptop Host)</h1>
+    <div class="status">Status: Waiting for Mobile...</div>
+
+    <div class="code" id="pairingCode">...</div>
+
+    <!-- VISUAL LOG FOR DEBUGGING -->
+    <div id="messageDisplay"
+        style="margin-top: 30px; font-size: 2.5em; color: #00d4ff; font-weight: bold; min-height: 1.5em; text-shadow: 0 0 10px rgba(0,212,255,0.5);">
+        (Waiting for messages...)
+    </div>
+
+    <div class="log" id="logArea"></div>
+
+    <script>
+        const socket = io();
+        const codeEl = document.getElementById('pairingCode');
+        const statusEl = document.querySelector('.status');
+        const logArea = document.getElementById('logArea');
+        const msgDisplay = document.getElementById('messageDisplay');
+        const startOverlay = document.getElementById('startOverlay');
+        const startBtn = document.getElementById('startBtn');
+
+        let audioEnabled = false;
+
+        function log(msg) {
+            logArea.innerText = "> " + msg + "\n" + logArea.innerText;
+        }
+
+        // --- BROWSER TTS ENGINE ---
+        function speak(text) {
+            // Visual Update
+            msgDisplay.innerText = '"' + text + '"';
+            msgDisplay.style.color = "#fff";
+            setTimeout(() => msgDisplay.style.color = "#00d4ff", 300);
+
+            // Audio
+            if (!audioEnabled) {
+                log("Audio blocked! Click Start button.");
+                return;
+            }
+
+            console.log("Speaking:", text);
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 1.0;
+            utterance.pitch = 1.0;
+            // Force English voice if available
+            const voices = window.speechSynthesis.getVoices();
+            const preferred = voices.find(v => v.lang.includes('en'));
+            if (preferred) utterance.voice = preferred;
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // UNLOCK AUDIO CONTEXT
+        startBtn.addEventListener('click', () => {
+            audioEnabled = true;
+            startOverlay.style.display = 'none';
+            speak("Vision Mate Audio System Enabled. Ready to receive messages.");
+        });
+
+        socket.on('connect', () => {
+            log("Connected to Server");
+        });
+
+        socket.on('init_data', (data) => {
+            codeEl.innerText = data.code;
+            log("Code: " + data.code);
+            if (audioEnabled) speak("Ready. Code is " + data.code);
+        });
+
+        // REPLACES SERVER SIDE AUDIO
+        socket.on('announce', (data) => {
+            log("Received: " + data.text);
+            speak(data.text);
+        });
+
+        // Handle specific voice commands from HTTP POST
+        // The server needs to emit this.
+        // Wait, the server emits 'announce' via speak(). So we are good.
+
+        socket.on('viewer_connected', () => {
+            statusEl.innerText = "Viewer Connected";
+            statusEl.style.color = "#00ff88";
+            speak("Mobile Viewer Connected.");
+        });
+
+        // Ensure voices are loaded
+        window.speechSynthesis.onvoiceschanged = () => {
+            console.log("Voices loaded");
+        };
+    </script>
+</body>
+
+</html>
